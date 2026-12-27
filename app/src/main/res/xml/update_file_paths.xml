@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path
+        name="app_updates"
+        path="updates/" />
+    <cache-path
+        name="edited_apks"
+        path="edited_apks/" />
+    <cache-path
+        name="built_artifacts"
+        path="built_artifacts/" />
+    <files-path
+        name="apk_backups"
+        path="backups/" />
+    <external-files-path
+        name="auto_downloads"
+        path="Download/" />
+</paths>
