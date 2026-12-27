@@ -85,17 +85,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.core.FormatUtils
 import com.example.data.local.BuildStatus
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.example.ui.components.BackgroundProtectionStrip
 import com.example.ui.components.BuildOptionsCard
 import com.example.ui.components.BuildStepRow
-import com.example.ui.components.BuildTargetBadge
 import com.example.ui.components.BuildTargetButtonsCard
+import com.example.ui.components.LiveBuildHeroCard
 import com.example.ui.components.MessageBanner
 import com.example.ui.components.MohasinCard
+import com.example.ui.components.PipelineStepItem
+import com.example.ui.components.PipelineStepperCard
 import com.example.ui.components.StatusPill
 import com.example.ui.components.StepVisualState
 import com.example.ui.components.rememberReducedMotion
 import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.MohasinTheme
+import com.example.ui.theme.SpaceGroteskFont
 import com.example.ui.theme.TerminalBackground
 import com.example.ui.theme.TerminalBorder
 import com.example.ui.theme.TerminalErrorText
@@ -158,6 +166,14 @@ fun BuildStatusScreen(
     )
     var showCancelConfirm by remember { mutableStateOf(false) }
 
+    val isDark = MohasinTheme.extended.isDark
+    val ambientAccent = when {
+        isSuccess -> if (isDark) Color(0xFF34D399) else Color(0xFF059669)
+        isFailed -> MaterialTheme.colorScheme.error
+        isCancelled -> Color(0xFF64748B)
+        else -> if (isDark) Color(0xFF60A5FA) else Color(0xFF1D4ED8)
+    }
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background,
@@ -165,47 +181,76 @@ fun BuildStatusScreen(
         topBar = {
             TopAppBar(
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    containerColor = Color.Transparent
                 ),
                 navigationIcon = {
-                    IconButton(
-                        onClick = onBack,
-                        modifier = Modifier.testTag("build_status_back_button")
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                        modifier = Modifier.padding(start = 10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.cd_back)
-                        )
+                        IconButton(
+                            onClick = onBack,
+                            modifier = Modifier.testTag("build_status_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(R.string.cd_back),
+                                tint = MaterialTheme.colorScheme.onSurface
+                            )
+                        }
                     }
                 },
                 title = {
                     Text(
                         text = stringResource(R.string.build_status_title),
-                        style = MaterialTheme.typography.titleLarge,
+                        fontFamily = SpaceGroteskFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 19.sp,
+                        letterSpacing = (-0.3).sp,
+                        color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 6.dp)
                     )
                 },
                 actions = {
                     if (project != null && !state.isPipelineRunning) {
-                        IconButton(
-                            onClick = { onOpenFileEditor(project.id) },
-                            modifier = Modifier.testTag("build_status_edit_button")
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                            modifier = Modifier.padding(end = 6.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Outlined.EditNote,
-                                contentDescription = "Edit & Rebuild App"
-                            )
+                            IconButton(
+                                onClick = { onOpenFileEditor(project.id) },
+                                modifier = Modifier.testTag("build_status_edit_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.EditNote,
+                                    contentDescription = "Edit & Rebuild App",
+                                    tint = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
                         }
                     }
-                    IconButton(
-                        onClick = viewModel::refreshStatus,
-                        modifier = Modifier.testTag("build_status_refresh_button")
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f)),
+                        modifier = Modifier.padding(end = 10.dp)
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Refresh,
-                            contentDescription = stringResource(R.string.cd_refresh)
-                        )
+                        IconButton(
+                            onClick = viewModel::refreshStatus,
+                            modifier = Modifier.testTag("build_status_refresh_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = stringResource(R.string.cd_refresh),
+                                tint = ambientAccent
+                            )
+                        }
                     }
                 }
             )
@@ -214,6 +259,15 @@ fun BuildStatusScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            ambientAccent.copy(alpha = if (isDark) 0.11f else 0.06f),
+                            MaterialTheme.colorScheme.background,
+                            MaterialTheme.colorScheme.background
+                        )
+                    )
+                )
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {
@@ -222,178 +276,106 @@ fun BuildStatusScreen(
                     .widthIn(max = 600.dp)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Project Header Card
-                MohasinCard {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = project?.name ?: "Loading project…",
-                                    style = MaterialTheme.typography.titleLarge,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = project?.repoFullName.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall.copy(
-                                        fontFamily = JetBrainsMono
-                                    ),
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                StatusPill(statusName = status.name)
-                                if (build != null) {
-                                    BuildTargetBadge(targetName = build.buildTarget)
-                                }
-                            }
-                        }
-
-                        if (build != null && build.stepMessage.isNotBlank()) {
-                            Text(
-                                text = build.stepMessage,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = if (isFailed) {
-                                    MaterialTheme.colorScheme.error
-                                } else if (isSuccess) {
-                                    MohasinTheme.extended.success
-                                } else {
-                                    MaterialTheme.colorScheme.primary
-                                }
-                            )
-                        }
-
-                        if (build != null) {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "v${build.versionName} (${build.versionCode})",
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontFamily = JetBrainsMono
-                                    ),
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                build.commitSha?.take(7)?.let { shortSha ->
-                                    Text(
-                                        text = "Commit: $shortSha",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = JetBrainsMono
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                build.runId?.let { rid ->
-                                    Text(
-                                        text = "Run: #$rid",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = JetBrainsMono
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                if (!isActiveWorkflow && build.finishedAt != null && build.finishedAt >= build.startedAt) {
-                                    Text(
-                                        text = "Time: ${formatElapsedDuration(build.finishedAt - build.startedAt)}",
-                                        style = MaterialTheme.typography.labelSmall.copy(
-                                            fontFamily = JetBrainsMono
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.testTag("build_total_duration")
-                                    )
-                                }
-                            }
-                        }
-                    }
+                val stageTitle = when (status) {
+                    BuildStatus.EXTRACTING -> "Preparing Project\u2026"
+                    BuildStatus.PUSHING -> "Uploading to GitHub\u2026"
+                    BuildStatus.SETTING_SECRETS -> "Securing Keystore\u2026"
+                    BuildStatus.ADDING_WORKFLOW -> "Adding Build Workflow\u2026"
+                    BuildStatus.BUILDING -> "Building in the Cloud\u2026"
+                    BuildStatus.COLLECTING_ARTIFACTS -> "Collecting APK / AAB\u2026"
+                    BuildStatus.SUCCESS -> "Build Complete!"
+                    BuildStatus.FAILED -> "Build Failed"
+                    BuildStatus.CANCELLED -> "Workflow Cancelled"
+                    BuildStatus.IDLE -> "Ready to Build"
                 }
+                val stageSubtitle = build?.stepMessage?.takeIf { it.isNotBlank() }
+                    ?: when {
+                        isSuccess -> "Your signed artifacts are ready."
+                        isFailed -> "Inspect the log below or auto-fix."
+                        isCancelled -> "Stopped safely. Retry anytime."
+                        isActiveWorkflow -> "GitHub Actions is compiling your app."
+                        else -> "Pick a target variant below to start."
+                    }
+
+                // Unified Hero Project & Live Status Card with lightweight SVG-style vector
+                LiveBuildHeroCard(
+                    projectName = project?.name ?: "Loading project\u2026",
+                    repoFullName = project?.repoFullName.orEmpty(),
+                    status = status,
+                    buildTarget = build?.buildTarget,
+                    versionName = build?.versionName,
+                    versionCode = build?.versionCode,
+                    commitSha = build?.commitSha,
+                    runId = build?.runId,
+                    stageTitle = stageTitle,
+                    stageSubtitle = stageSubtitle,
+                    startedAtMs = build?.startedAt ?: System.currentTimeMillis(),
+                    finishedAtMs = build?.finishedAt,
+                    isActiveWorkflow = isActiveWorkflow,
+                    reducedMotion = reducedMotion
+                )
 
                 if (isActiveWorkflow) {
-                    val stageTitle = when (status) {
-                        BuildStatus.EXTRACTING -> "Preparing Project\u2026"
-                        BuildStatus.PUSHING -> "Uploading to GitHub\u2026"
-                        BuildStatus.SETTING_SECRETS -> "Securing Keystore\u2026"
-                        BuildStatus.ADDING_WORKFLOW -> "Adding Build Workflow\u2026"
-                        BuildStatus.BUILDING -> "Building in the Cloud\u2026"
-                        BuildStatus.COLLECTING_ARTIFACTS -> "Collecting APK / AAB\u2026"
-                        else -> "Cloud Build Running\u2026"
-                    }
-                    val stageSubtitle = build?.stepMessage?.takeIf { it.isNotBlank() }
-                        ?: "Hang tight while GitHub Actions compiles your app."
-                    CloudBuildHourglassBanner(
-                        startedAtMs = build?.startedAt ?: System.currentTimeMillis(),
-                        stageTitle = stageTitle,
-                        stageSubtitle = stageSubtitle,
-                        reducedMotion = reducedMotion
-                    )
+                    BackgroundProtectionStrip()
 
                     Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("background_protection_banner"),
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f))
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shield,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.tertiary,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Text(
-                                text = "Background protection active · Stops automatically when build finishes",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
-
-                    OutlinedButton(
                         onClick = { showCancelConfirm = true },
                         enabled = !state.isCancelling,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .heightIn(min = 48.dp)
+                            .heightIn(min = 50.dp)
                             .testTag("cancel_workflow_button"),
-                        shape = RoundedCornerShape(14.dp),
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.6f))
+                        shape = RoundedCornerShape(100.dp),
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = if (isDark) 0.28f else 0.55f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.45f))
                     ) {
-                        if (state.isCancelling) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp,
-                                color = MaterialTheme.colorScheme.error
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text("Cancelling Workflow…", color = MaterialTheme.colorScheme.error)
-                        } else {
-                            Icon(
-                                imageVector = Icons.Rounded.Cancel,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.error,
-                                modifier = Modifier.size(18.dp)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "Cancel Workflow",
-                                color = MaterialTheme.colorScheme.error,
-                                fontWeight = FontWeight.SemiBold
-                            )
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 18.dp, vertical = 12.dp),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            if (state.isCancelling) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(18.dp),
+                                    strokeWidth = 2.2.dp,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    text = "Cancelling Workflow\u2026",
+                                    fontFamily = SpaceGroteskFont,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            } else {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.error,
+                                    modifier = Modifier.size(22.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = null,
+                                            tint = Color.White,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.width(9.dp))
+                                Text(
+                                    text = "Cancel Workflow",
+                                    fontFamily = SpaceGroteskFont,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.5.sp,
+                                    color = MaterialTheme.colorScheme.error
+                                )
+                            }
                         }
                     }
                 }
@@ -401,79 +383,72 @@ fun BuildStatusScreen(
                 state.errorMessage?.let { MessageBanner(text = it, isError = true) }
                 state.infoMessage?.let { MessageBanner(text = it, isError = false) }
 
-                // Step-by-step live build card
-                MohasinCard {
-                    Column {
-                        Text(
-                            text = "Build Steps",
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(bottom = 6.dp)
-                        )
-                        val stepIndex = build?.stepIndex ?: 0
-
-                        fun stepState(idx: Int): StepVisualState = when {
-                            isSuccess -> StepVisualState.DONE
-                            (isFailed || isCancelled) && idx == stepIndex -> StepVisualState.FAILED
-                            (isFailed || isCancelled) && idx < stepIndex -> StepVisualState.DONE
-                            isFailed || isCancelled -> StepVisualState.PENDING
-                            idx < stepIndex -> StepVisualState.DONE
-                            idx == stepIndex && status != BuildStatus.IDLE -> StepVisualState.RUNNING
-                            else -> StepVisualState.PENDING
-                        }
-
-                        BuildStepRow(
-                            title = "Extract & Validate ZIP",
-                            subtitle = "Verified settings.gradle & app/build.gradle",
-                            state = if (stepIndex >= 1) StepVisualState.DONE else stepState(0),
-                            reducedMotion = reducedMotion
-                        )
-                        BuildStepRow(
-                            title = "Push Files to GitHub",
-                            subtitle = if (status == BuildStatus.PUSHING && state.pushTotal > 0) {
-                                "${state.pushDone}/${state.pushTotal} · ${state.pushCurrentFile}"
-                            } else {
-                                "Commit source files to repository"
-                            },
-                            state = stepState(1),
-                            reducedMotion = reducedMotion
-                        )
-                        if (status == BuildStatus.PUSHING && state.pushTotal > 0) {
-                            LinearProgressIndicator(
-                                progress = {
-                                    (state.pushDone.toFloat() / state.pushTotal.toFloat()).coerceIn(0f, 1f)
-                                },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 44.dp, bottom = 6.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                            )
-                        }
-                        BuildStepRow(
-                            title = "Keystore & GitHub Secrets",
-                            subtitle = "Encrypted unique RSA signing keystore",
-                            state = stepState(2),
-                            reducedMotion = reducedMotion
-                        )
-                        BuildStepRow(
-                            title = "Add GitHub Actions Workflow",
-                            subtitle = ".github/workflows/mohasin-build.yml",
-                            state = stepState(3),
-                            reducedMotion = reducedMotion
-                        )
-                        BuildStepRow(
-                            title = "Build Run & Live Monitor",
-                            subtitle = "Compiling Debug APK, Release APK & AAB",
-                            state = stepState(4),
-                            reducedMotion = reducedMotion
-                        )
-                        BuildStepRow(
-                            title = "Collect Artifacts",
-                            subtitle = "Preparing files for download",
-                            state = stepState(5),
-                            reducedMotion = reducedMotion
-                        )
-                    }
+                // Connected Vertical Pipeline Stepper
+                val stepIndex = build?.stepIndex ?: 0
+                fun stepState(idx: Int): StepVisualState = when {
+                    isSuccess -> StepVisualState.DONE
+                    (isFailed || isCancelled) && idx == stepIndex -> StepVisualState.FAILED
+                    (isFailed || isCancelled) && idx < stepIndex -> StepVisualState.DONE
+                    isFailed || isCancelled -> StepVisualState.PENDING
+                    idx < stepIndex -> StepVisualState.DONE
+                    idx == stepIndex && status != BuildStatus.IDLE -> StepVisualState.RUNNING
+                    else -> StepVisualState.PENDING
                 }
+
+                val isPushingWithCount = status == BuildStatus.PUSHING && state.pushTotal > 0
+                val pipelineSteps = listOf(
+                    PipelineStepItem(
+                        number = 1,
+                        title = "Extract & Validate ZIP",
+                        subtitle = "Verified settings.gradle & app/build.gradle",
+                        state = if (stepIndex >= 1) StepVisualState.DONE else stepState(0)
+                    ),
+                    PipelineStepItem(
+                        number = 2,
+                        title = "Push Files to GitHub",
+                        subtitle = if (isPushingWithCount) {
+                            "Syncing ${state.pushDone} of ${state.pushTotal} project files"
+                        } else {
+                            "Commit source files to repository"
+                        },
+                        state = stepState(1),
+                        progressFraction = if (isPushingWithCount) {
+                            (state.pushDone.toFloat() / state.pushTotal.toFloat()).coerceIn(0f, 1f)
+                        } else null,
+                        monoBadgeText = if (isPushingWithCount && state.pushCurrentFile.isNotBlank()) {
+                            "${state.pushDone}/${state.pushTotal} · ${state.pushCurrentFile}"
+                        } else null
+                    ),
+                    PipelineStepItem(
+                        number = 3,
+                        title = "Keystore & GitHub Secrets",
+                        subtitle = "Encrypted unique RSA signing keystore",
+                        state = stepState(2)
+                    ),
+                    PipelineStepItem(
+                        number = 4,
+                        title = "Add GitHub Actions Workflow",
+                        subtitle = ".github/workflows/mohasin-build.yml",
+                        state = stepState(3)
+                    ),
+                    PipelineStepItem(
+                        number = 5,
+                        title = "Build Run & Live Monitor",
+                        subtitle = "Compiling Debug APK, Release APK & AAB",
+                        state = stepState(4)
+                    ),
+                    PipelineStepItem(
+                        number = 6,
+                        title = "Collect Artifacts",
+                        subtitle = "Preparing files for download",
+                        state = stepState(5)
+                    )
+                )
+
+                PipelineStepperCard(
+                    steps = pipelineSteps,
+                    reducedMotion = reducedMotion
+                )
 
                 // Auto-Heal Build Errors & Safe R8 Code Shrink/Minify live controls
                 BuildOptionsCard(
@@ -687,10 +662,10 @@ fun BuildStatusScreen(
                             .fillMaxWidth()
                             .height(56.dp)
                             .testTag("open_downloads_button"),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = RoundedCornerShape(100.dp),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MohasinTheme.extended.success,
-                            contentColor = MaterialTheme.colorScheme.onSecondary
+                            contentColor = Color.White
                         )
                     ) {
                         Icon(
@@ -705,7 +680,8 @@ fun BuildStatusScreen(
                             } else {
                                 "Download APK, AAB & Keystore"
                             },
-                            style = MaterialTheme.typography.titleSmall,
+                            fontFamily = SpaceGroteskFont,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -926,7 +902,9 @@ fun BuildStatusScreen(
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
                                 text = "Build History",
-                                style = MaterialTheme.typography.titleMedium
+                                fontFamily = SpaceGroteskFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
                             )
                             state.buildHistory.forEachIndexed { idx, historyItem ->
                                 if (idx > 0) {
